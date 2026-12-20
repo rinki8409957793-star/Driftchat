@@ -106,12 +106,14 @@ io.on("connection", (socket) => {
       io.to(socket.id).emit("matched", {
         commonInterests,
         partnerCountry: partnerCountry.country,
-        partnerCode: partnerCountry.code
+        partnerCode: partnerCountry.code,
+        initiator: true
       });
       io.to(match.id).emit("matched", {
         commonInterests,
         partnerCountry: myCountry.country,
-        partnerCode: myCountry.code
+        partnerCode: myCountry.code,
+        initiator: false
       });
     } else {
       waitingQueue.push({ id: socket.id, interests: cleanInterests });
@@ -119,6 +121,7 @@ io.on("connection", (socket) => {
     }
   });
 
+  // Text Chat
   socket.on("message", ({ text } = {}) => {
     const partnerId = partners.get(socket.id);
     if (!partnerId || typeof text !== "string") return;
@@ -131,6 +134,31 @@ io.on("connection", (socket) => {
     const partnerId = partners.get(socket.id);
     if (!partnerId) return;
     io.to(partnerId).emit("typing", Boolean(isTyping));
+  });
+
+  // WebRTC Video Signaling
+  socket.on("webrtc-offer", (data) => {
+    const partnerId = partners.get(socket.id);
+    if (!partnerId) return;
+    io.to(partnerId).emit("webrtc-offer", data);
+  });
+
+  socket.on("webrtc-answer", (data) => {
+    const partnerId = partners.get(socket.id);
+    if (!partnerId) return;
+    io.to(partnerId).emit("webrtc-answer", data);
+  });
+
+  socket.on("webrtc-ice-candidate", (data) => {
+    const partnerId = partners.get(socket.id);
+    if (!partnerId) return;
+    io.to(partnerId).emit("webrtc-ice-candidate", data);
+  });
+
+  socket.on("webrtc-end-call", () => {
+    const partnerId = partners.get(socket.id);
+    if (!partnerId) return;
+    io.to(partnerId).emit("webrtc-end-call");
   });
 
   socket.on("leaveQueue", () => removeFromQueue(socket.id));
