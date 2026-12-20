@@ -386,6 +386,48 @@
       cursor: not-allowed;
     }
 
+
+    /* Language Translator Dropdown */
+    .translate-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #langSelect {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    #langSelect:focus {
+      border-color: var(--accent);
+    }
+
+    /* Hide Google Translate's default banner bar & tooltips */
+    .goog-te-banner-frame.skiptranslate,
+    iframe.skiptranslate,
+    #goog-gt-tt,
+    .goog-te-balloon-frame {
+      display: none !important;
+    }
+
+    body {
+      top: 0 !important;
+    }
+
+    .goog-text-highlight {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+
     /* Bottom Banner Ad Slot */
     .ad-slot {
       display: flex;
@@ -408,6 +450,25 @@
         <h1>DriftChat</h1>
       </div>
       <div class="status-bar">
+        <div class="translate-wrap">
+          <select id="langSelect" aria-label="Translate language">
+            <option value="">🌐 Auto</option>
+            <option value="en">English</option>
+            <option value="hi">Hindi</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="pt">Portuguese</option>
+            <option value="ar">Arabic</option>
+            <option value="ru">Russian</option>
+            <option value="ja">Japanese</option>
+            <option value="ko">Korean</option>
+            <option value="zh-CN">Chinese</option>
+            <option value="bn">Bengali</option>
+            <option value="id">Indonesian</option>
+            <option value="tr">Turkish</option>
+          </select>
+        </div>
         <span class="online-pill">
           <span class="online-dot"></span>
           <span id="onlineCount">0</span> online
@@ -675,5 +736,62 @@
       }
     });
   </script>
+
+  <div id="google_translate_element" style="display:none;"></div>
+  <script>
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        { pageLanguage: 'en', autoDisplay: false },
+        'google_translate_element'
+      );
+    }
+
+    function applyGoogleTranslate(lang) {
+      if (!lang || lang === 'en') {
+        document.cookie = 'googtrans=; path=/; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
+        document.cookie = 'googtrans=; path=/; domain=' + location.hostname + '; expires=Thu, 01 Jan 1970 00:00:00 UTC;';
+        const combo = document.querySelector('.goog-te-combo');
+        if (combo) {
+          combo.value = 'en';
+          combo.dispatchEvent(new Event('change'));
+        }
+        return;
+      }
+      document.cookie = 'googtrans=/en/' + lang + '; path=/';
+      const combo = document.querySelector('.goog-te-combo');
+      if (combo) {
+        combo.value = lang;
+        combo.dispatchEvent(new Event('change'));
+      }
+    }
+
+    (function initAutoTranslate() {
+      const langSelect = document.getElementById('langSelect');
+      const savedLang = localStorage.getItem('driftchat_lang');
+      const browserLang = (navigator.language || 'en').split('-')[0];
+      const supported = ['en','hi','es','fr','de','pt','ar','ru','ja','ko','zh','bn','id','tr'];
+
+      let targetLang = savedLang || (supported.includes(browserLang) ? (browserLang === 'zh' ? 'zh-CN' : browserLang) : 'en');
+      langSelect.value = targetLang;
+
+      if (targetLang !== 'en') {
+        const tryApply = setInterval(() => {
+          const combo = document.querySelector('.goog-te-combo');
+          if (combo) {
+            clearInterval(tryApply);
+            applyGoogleTranslate(targetLang);
+          }
+        }, 300);
+        setTimeout(() => clearInterval(tryApply), 8000);
+      }
+
+      langSelect.addEventListener('change', () => {
+        const selected = langSelect.value || 'en';
+        localStorage.setItem('driftchat_lang', selected);
+        applyGoogleTranslate(selected);
+      });
+    })();
+  </script>
+  <script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>
